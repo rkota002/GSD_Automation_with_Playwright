@@ -1,24 +1,16 @@
-import { test } from '@playwright/test';
-import { injectSessionStorage } from '../utils/authHelper';
-import { DashboardPage } from '../pages/DashboardPage';
-import { SkillsPage } from '../pages/SkillsPage';
+import { test } from '../fixtures/pomFixtures';
+import testData from '../test-data/gsdData.json';
 
-test.beforeEach(async ({ context }) => {
-  await injectSessionStorage(context);
-});
-
-test('verify Skills tab table and Playwright skill details using POM', async ({ page }) => {
-  const dashboardPage = new DashboardPage(page);
-  const skillsPage = new SkillsPage(page);
-
+test('verify Skills tab table and Add/Edit Skills navigation', async ({ dashboardPage, skillsPage }) => {
   await dashboardPage.goto();
   await dashboardPage.goToSkillsTab();
 
   await skillsPage.verifySkillsPageLoaded();
-  await skillsPage.verifySkillExists('Playwright', '2 - Elementary');
-  await skillsPage.verifySkillExists('API Testing', '3 - Intermediate');
+  for (const skill of testData.skills) {
+    await skillsPage.verifySkillExists(skill.name, skill.proficiency);
+  }
 
-  // Click on Add/Edit Skills link and verify the navigation to the Add/Edit Skills page
   await skillsPage.clickAddEditSkills();
 });
+
 

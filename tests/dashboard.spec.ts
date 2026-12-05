@@ -1,24 +1,17 @@
-import { test } from '@playwright/test';
-import { injectSessionStorage } from '../utils/authHelper';
-import { DashboardPage } from '../pages/DashboardPage';
+import { test } from '../fixtures/pomFixtures';
+import testData from '../test-data/gsdData.json';
 
-test.beforeEach(async ({ context }) => {
-  await injectSessionStorage(context);
-});
-
-test('verify GSD dashboard profile and employee details', async ({ page }) => {
-  const dashboardPage = new DashboardPage(page);
-
+test('verify GSD dashboard profile and employee details', async ({ dashboardPage }) => {
   await dashboardPage.goto();
-  await dashboardPage.verifyDashboardLoaded('Rambabu Kota');
+  await dashboardPage.verifyDashboardLoaded(testData.user.name);
   await dashboardPage.verifyEmployeeDetails();
 });
 
-test('verify Download Innova Template works', async ({ page }) => {
-  const dashboardPage = new DashboardPage(page);
-
+test('verify downloading Innova Format Template from Dashboard', async ({ dashboardPage }) => {
   await dashboardPage.goto();
   await dashboardPage.downloadInnovaTemplate();
 });
+
+
 
 

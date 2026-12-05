@@ -5,22 +5,20 @@ export class DashboardPage {
   readonly ssoButton: Locator;
   readonly profileName: Locator;
   readonly employeeDetailsTab: Locator;
-  readonly skillsTab: Locator;
   readonly certificationsTab: Locator;
   readonly downloadTemplateLink: Locator;
   readonly projectAllocationHeading: Locator;
- // readonly skillsTabLocator: Locator;
+  readonly skillsTabLocator: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.ssoButton = page.getByRole('button', { name: 'Login with SSO' });
     this.profileName = page.locator('.profile-name');
     this.employeeDetailsTab = page.getByText('Employee Details');
-    this.skillsTab = page.getByText('Skills', { exact: true });
     this.certificationsTab = page.getByText('Certifications', { exact: true });
     this.downloadTemplateLink = page.getByText('Download Innova Template');
     this.projectAllocationHeading = page.getByText('Current Project Allocation');
-    this.skillsTab = page.getByRole('tab', { name: 'Skills' }).or(page.locator('[role="tab"]').filter({ hasText: 'Skills' }));
+    this.skillsTabLocator = page.getByRole('tab', { name: 'Skills' }).or(page.locator('[role="tab"]').filter({ hasText: 'Skills' }));
 
   }
 
@@ -61,13 +59,12 @@ export class DashboardPage {
 
   }
 
-    async goToSkillsTab() {
-        
-  await this.profileName.waitFor({ state: 'visible', timeout: 20000 });
-  await this.skillsTab.waitFor({ state: 'visible', timeout: 15000 });
-  await this.skillsTab.click();
+      async goToSkillsTab() {
+    await expect(this.page).toHaveURL(/https:\/\/gsd\.innovasolutions\.com\/(?!login).*/, { timeout: 30000 });
+    await this.skillsTabLocator.waitFor({ state: 'visible', timeout: 15000 });
+    await this.skillsTabLocator.click();
+  }
 
-}
   }
 
 

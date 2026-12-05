@@ -1,0 +1,9 @@
+{
+  "user": {
+    "name": "Rambabu Kota"
+  },
+  "skills": [
+    { "name": "Playwright", "proficiency": "2 - Elementary" },
+    { "name": "API Testing", "proficiency": "3 - Intermediate" }
+  ]
+}
