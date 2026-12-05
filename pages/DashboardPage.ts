@@ -66,7 +66,6 @@ export class DashboardPage {
     ].join(' | '));
   }
 
-
   async downloadInnovaTemplate() {
     // wait for the download link to be visible and clickable
     const [download] = await Promise.all([
