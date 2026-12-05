@@ -101,6 +101,25 @@ export class SkillsPage {
     await expect(confirmDialog).toBeHidden({ timeout: 10000 });
   }
 
+  async cleanSkillIfExists(skillName: string) {
+    // 1. టేబుల్ లోడర్ ఆగిపోయి, కనీసం మొదటి రో కనిపించే వరకు వెయిట్ చేయడం
+    await this.page.locator('#load').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+    await expect(this.skillsTableRows.first()).toBeVisible({ timeout: 15000 });
+
+    // 2. స్కిల్ ఇప్పటికే టేబుల్‌లో ఉందో లేదో చెక్ చేయడం
+    const matchingRows = this.skillsTableRows.filter({ hasText: skillName });
+    const count = await matchingRows.count();
+
+    if (count > 0) {
+      console.log(`Skill "${skillName}" already exists (${count}) -> Deleting it first...`);
+      for (let i = 0; i < count; i++) {
+        await this.deleteSkill(skillName);
+      }
+    } else {
+      console.log(`Skill "${skillName}" does not exist -> Proceeding directly to Add...`);
+    }
+  }
+
 
 
 }

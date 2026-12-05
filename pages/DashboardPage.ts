@@ -10,6 +10,13 @@ export class DashboardPage {
   readonly projectAllocationHeading: Locator;
   readonly skillsTabLocator: Locator;
   readonly viewProjectAllocationLink: Locator;
+  readonly priorExpSection: Locator;
+  readonly priorExpEditButton: Locator;
+  readonly priorExpYearsInput: Locator;
+  readonly priorExpMonthsInput: Locator;
+  readonly priorExpSaveButton: Locator;
+  readonly profileCameraButton: Locator;
+ readonly profileDocSection: Locator;
 
 
   constructor(page: Page) {
@@ -22,6 +29,18 @@ export class DashboardPage {
     this.projectAllocationHeading = page.getByText('Current Project Allocation');
     this.skillsTabLocator = page.getByRole('tab', { name: 'Skills' }).or(page.locator('[role="tab"]').filter({ hasText: 'Skills' }));
     this.viewProjectAllocationLink = page.getByText('View Project Allocation(s)');
+    this.priorExpSection = page.locator('div').filter({ hasText: /^Experience in IT Prior to Innova/ });
+    this.priorExpEditButton = this.priorExpSection.locator('button, mat-icon, svg').last();
+    this.priorExpYearsInput = this.priorExpSection.locator('input').nth(0);
+    this.priorExpMonthsInput = this.priorExpSection.locator('input').nth(1);
+    this.priorExpSaveButton = this.priorExpSection.locator('button, mat-icon, svg').first();
+    this.profileCameraButton = page
+      .locator('.camera-icon, .photo-overlay, [class*="camera"]')
+      .or(page.getByText('Update Photo'))
+      .first();
+
+
+    this.profileDocSection = page.locator('div').filter({ hasText: /\.docx/ }).last();
 
   }
 
@@ -146,8 +165,126 @@ export class DashboardPage {
     }
   }
 
+    async updateAndVerifyPriorExperience(years: string, months: string, expectedTotalExp: string) {
+    await this.priorExpEditButton.click();
+    await this.priorExpYearsInput.fill(years);
+    await this.priorExpMonthsInput.fill(months);
+    await this.priorExpSaveButton.click();
+
+    // 1. HTML లో '1Year(s)' మరియు '2Month(s)' అని స్పేస్ లేకుండా ఉంటాయి కాబట్టి వాటిని చెక్ చేయడం
+    const totalExpLocator = this.page.getByText(`Total Exp: ${expectedTotalExp}`);
+    await expect(this.priorExpSection).toContainText(`${years}Year(s)`, { timeout: 10000 });
+    await expect(this.priorExpSection).toContainText(`${months}Month(s)`, { timeout: 10000 });
+    await expect(totalExpLocator).toBeVisible({ timeout: 10000 });
+
+    // 2. కన్సోల్‌లో ప్రింట్ చేయడం
+    console.log('\n--- Prior Experience & Total Exp Verified ---');
+    console.log('Prior IT Experience:', `${years} Year(s) ${months} Month(s)`);
+    console.log('Calculated Total Exp:', (await totalExpLocator.innerText()).trim());
+  }
+
+       async uploadOrUpdateProfilePhoto(filePath: string) {
+    const profileCard = this.page.locator('div').filter({ hasText: /Emp ID:\s*1019426/ }).first();
+    const existingPhoto = profileCard.locator('img.profile-image');
+
+    // 1. నిజమైన ఫోటో (src లో 'data:image/' ఉన్నది) ఉంటే ఫోటో మీద, లేకపోతే కెమెరా ఐకాన్ మీద క్లిక్ చేయడం
+    const imgSrc = (await existingPhoto.getAttribute('src')) || '';
+    const hasCustomPhoto = imgSrc.startsWith('data:image/');
+
+    if (hasCustomPhoto) {
+      await existingPhoto.click({ force: true });
+    } else {
+      await profileCard.locator('button, mat-icon, svg').first().click({ force: true });
+    }
+
+    // 2. "Profile Photo Upload" పాప్-అప్ ఓపెన్ అయ్యే వరకు వెయిట్ చేయడం
+    const modal = this.page.getByRole('dialog').filter({ hasText: 'Profile Photo Upload' });
+    await expect(modal).toBeVisible({ timeout: 10000 });
+
+    // 3. OS File Explorer విండో రాకుండా నేరుగా input[type="file"] ద్వారా ram.jpg సెట్ చేయడం
+    await modal.locator('input[type="file"]').setInputFiles(filePath);
+
+    // 4. పాప్-అప్ క్లోజ్ అయ్యి ప్రొఫైల్ ఫోటో కనిపిస్తోందని వెరిఫై చేయడం
+    await expect(modal).toBeHidden({ timeout: 15000 });
+    await expect(existingPhoto).toBeVisible({ timeout: 10000 });
+    await this.page.waitForTimeout(1000);
+    console.log(hasCustomPhoto ? '--- Profile Photo Updated Successfully ---' : '--- Profile Photo Uploaded Successfully ---');
+  }
+
+
+async verifyProfileDocumentActions() {
+  // 1. RambabuKota_1019426.docx పక్కన ఉన్న 3 ఐకాన్లు (View, Download, Delete) కనిపిస్తున్నాయో చెక్ చేయడం
+  const docIcons = this.profileDocSection.locator('button, mat-icon, svg');
+  const iconCount = await docIcons.count();
+  expect(iconCount).toBeGreaterThanOrEqual(3);
+
+  // 2. మధ్యలో ఉన్న Download ఐకాన్ క్లిక్ చేసి ఫైల్ డౌన్‌లోడ్ చేసి downloads/ లో సేవ్ చేయడం
+  const downloadIcon = docIcons.nth(iconCount - 2);
+  const [download] = await Promise.all([
+    this.page.waitForEvent('download', { timeout: 15000 }),
+    downloadIcon.click()
+  ]);
+
+  const docFileName = download.suggestedFilename();
+  await download.saveAs(`downloads/${docFileName}`);
+  console.log('\n--- Profile Document Download Verified ---');
+  console.log('Downloaded Profile Doc:', docFileName);
+
+  // 3. చివరిలో ఉన్న Delete (డస్ట్‌బిన్) ఐకాన్ క్లిక్ చేసి, వచ్చే Confirm పాప్-అప్ లో Cancel క్లిక్ చేయడం (డాక్యుమెంట్ సేఫ్‌గా ఉంచడానికి)
+  const deleteIcon = docIcons.last();
+  await deleteIcon.click();
+
+  const confirmDialog = this.page.getByRole('dialog');
+  if (await confirmDialog.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await confirmDialog.getByRole('button', { name: /Cancel|No/i }).click();
+    await expect(confirmDialog).toBeHidden({ timeout: 10000 });
+    console.log('Profile Document Delete Confirmation Cancelled Safely');
+  }
 }
 
+         async deleteProfilePhoto() {
+    const profileCard = this.page.locator('div').filter({ hasText: /Emp ID:\s*1019426/ }).first();
+    const existingPhoto = profileCard.locator('img.profile-image');
 
+    // 1. ఫోటో మీద క్లిక్ చేసి "Profile Photo Upload" పాప్-అప్ ఓపెన్ చేయడం
+    await existingPhoto.click({ force: true });
 
+    const uploadModal = this.page.getByRole('dialog').filter({ hasText: 'Profile Photo Upload' });
+    await expect(uploadModal).toBeVisible({ timeout: 10000 });
 
+    // 2. HTML లో ఉన్న ఖచ్చితమైన mat-icon.delete-icon (Delete Photo) క్లిక్ చేయడం
+    const redDeleteBtn = uploadModal.locator('mat-icon.delete-icon');
+    await redDeleteBtn.click();
+
+    // 3. కొత్తగా వచ్చే "Confirm Action" పాప్-అప్ లో ఎర్రటి "Delete" బటన్ క్లిక్ చేయడం
+    const confirmDialog = this.page.getByRole('dialog').filter({ hasText: 'Confirm Action' });
+    await expect(confirmDialog).toBeVisible({ timeout: 10000 });
+    await confirmDialog.getByRole('button', { name: 'Delete' }).click();
+
+    // 4. Confirm పాప్-అప్ మరియు Upload మోడల్ క్లోజ్ అయ్యి, డిఫాల్ట్ అవతార్ తిరిగి వచ్చిందని వెరిఫై చేయడం
+    await expect(confirmDialog).toBeHidden({ timeout: 10000 });
+    await expect(uploadModal).toBeHidden({ timeout: 10000 });
+    await expect(existingPhoto).not.toHaveAttribute('src', /^data:image\//, { timeout: 10000 });
+    console.log('--- Profile Photo Deleted Successfully ---');
+  }
+
+    async cleanSkillIfExists(skillName: string) {
+    // 1. టేబుల్ లోడర్ ఆగిపోయి, కనీసం మొదటి రో కనిపించే వరకు వెయిట్ చేయడం
+    await this.page.locator('#load').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+    await expect(this.skillsTableRows.first()).toBeVisible({ timeout: 15000 });
+
+    // 2. స్కిల్ ఇప్పటికే టేబుల్‌లో ఉందో లేదో చెక్ చేయడం
+    const matchingRows = this.skillsTableRows.filter({ hasText: skillName });
+    const count = await matchingRows.count();
+
+    if (count > 0) {
+      console.log(`Skill "${skillName}" already exists (${count}) -> Deleting it first...`);
+      for (let i = 0; i < count; i++) {
+        await this.deleteSkill(skillName);
+      }
+    } else {
+      console.log(`Skill "${skillName}" does not exist -> Proceeding directly to Add...`);
+    }
+  }
+
+}
