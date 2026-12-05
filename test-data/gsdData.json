@@ -5,5 +5,13 @@
   "skills": [
     { "name": "Playwright", "proficiency": "2 - Elementary" },
     { "name": "API Testing", "proficiency": "3 - Intermediate" }
+  ],
+  "certifications": [
+    {
+      "name": "ISTQB Foundation Level",
+      "organization": "ISTQB",
+      "awardedDate": "26 Mar 2021",
+      "validToDate": "25 Mar 2031"
+    }
   ]
 }

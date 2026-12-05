@@ -18,9 +18,13 @@ test('verify Skills tab and Add/Delete Skill end-to-end flow', async ({ dashboar
 
   // adding and deleting a skill (Clean-up)
   const tempSkill = 'A/B Testing';
+  while (await skillsPage.skillsTableRows.filter({ hasText: tempSkill }).count() > 0) {
+  await skillsPage.deleteSkill(tempSkill);
+  }
   await skillsPage.addNewSkill(tempSkill, '2 - Elementary', '1', '6', false);
   await skillsPage.verifySkillExists(tempSkill, '2 - Elementary');
   await skillsPage.deleteSkill(tempSkill);
+  
 });
 
 

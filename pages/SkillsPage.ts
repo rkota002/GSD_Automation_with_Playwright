@@ -25,10 +25,11 @@ export class SkillsPage {
   }
 
   async verifySkillExists(skillName: string, proficiencyLevel: string) {
-    const skillRow = this.skillsTableRows.filter({ hasText: skillName });
-    await expect(skillRow).toBeVisible();
-    await expect(skillRow).toContainText(proficiencyLevel);
-  }
+  const skillRow = this.skillsTableRows.filter({ hasText: skillName }).first();
+  await expect(skillRow).toBeVisible();
+  await expect(skillRow).toContainText(proficiencyLevel);
+}
+
 
   async clickAddEditSkills() {
     await this.addEditSkillsLink.click();
