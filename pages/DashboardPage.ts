@@ -38,17 +38,17 @@ export class DashboardPage {
       .locator('.camera-icon, .photo-overlay, [class*="camera"]')
       .or(page.getByText('Update Photo'))
       .first();
+    this.profileDocSection = page.getByText(/\.docx/).locator('../..');
 
 
-    this.profileDocSection = page.locator('div').filter({ hasText: /\.docx/ }).last();
 
   }
 
   async goto() {
-    await this.page.goto('https://gsd.innovasolutions.com', { waitUntil: 'domcontentloaded' });
+    await this.page.goto('https://gsd.innovasolutions.com', { waitUntil: 'domcontentloaded', timeout: 45000 });
 
     try {
-      await this.ssoButton.waitFor({ state: 'visible', timeout: 8000 });
+      await this.ssoButton.waitFor({ state: 'visible', timeout: 3000 });
       await this.ssoButton.click();
     } catch {
       // Already logged in
@@ -212,35 +212,50 @@ export class DashboardPage {
   }
 
 
-async verifyProfileDocumentActions() {
-  // 1. RambabuKota_1019426.docx పక్కన ఉన్న 3 ఐకాన్లు (View, Download, Delete) కనిపిస్తున్నాయో చెక్ చేయడం
-  const docIcons = this.profileDocSection.locator('button, mat-icon, svg');
-  const iconCount = await docIcons.count();
-  expect(iconCount).toBeGreaterThanOrEqual(3);
+      async verifyProfileDocumentActions() {
+    const resumeIcons = this.page.locator('.resume-icons button');
+    await expect(resumeIcons).toHaveCount(3, { timeout: 10000 });
 
-  // 2. మధ్యలో ఉన్న Download ఐకాన్ క్లిక్ చేసి ఫైల్ డౌన్‌లోడ్ చేసి downloads/ లో సేవ్ చేయడం
-  const downloadIcon = docIcons.nth(iconCount - 2);
-  const [download] = await Promise.all([
-    this.page.waitForEvent('download', { timeout: 15000 }),
-    downloadIcon.click()
-  ]);
+    // 1. View Profile Document (కన్ను ఐకాన్) -> ప్రివ్యూ వెరిఫై & Close
+    await resumeIcons.nth(0).click();
+    const previewModal = this.page.getByRole('dialog');
+    await expect(previewModal).toBeVisible({ timeout: 10000 });
+    await expect(previewModal.locator('h2.dialog-title')).toHaveText('View');
+    await expect(previewModal.locator('.card-view')).toBeVisible({ timeout: 15000 });
+    await previewModal.locator('button.dialog-close-btn').click();
+    await expect(previewModal).toBeHidden({ timeout: 10000 });
+    console.log('\n--- 1. View Profile Document Verified ---');
 
-  const docFileName = download.suggestedFilename();
-  await download.saveAs(`downloads/${docFileName}`);
-  console.log('\n--- Profile Document Download Verified ---');
-  console.log('Downloaded Profile Doc:', docFileName);
+    // 2. Download Profile Document -> downloads/ లో సేవ్ చేయడం
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download', { timeout: 15000 }),
+      resumeIcons.nth(1).click()
+    ]);
+    const docFileName = download.suggestedFilename();
+    const savedDocPath = `downloads/${docFileName}`;
+    await download.saveAs(savedDocPath);
+    console.log('--- 2. Download Profile Document Verified ---');
 
-  // 3. చివరిలో ఉన్న Delete (డస్ట్‌బిన్) ఐకాన్ క్లిక్ చేసి, వచ్చే Confirm పాప్-అప్ లో Cancel క్లిక్ చేయడం (డాక్యుమెంట్ సేఫ్‌గా ఉంచడానికి)
-  const deleteIcon = docIcons.last();
-  await deleteIcon.click();
-
-  const confirmDialog = this.page.getByRole('dialog');
-  if (await confirmDialog.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await confirmDialog.getByRole('button', { name: /Cancel|No/i }).click();
+    // 3. Delete Profile Document -> Confirm Action లో "Delete" క్లిక్ చేయడం
+    await resumeIcons.nth(2).click();
+    const confirmDialog = this.page.getByRole('dialog').filter({ hasText: 'Confirm Action' });
+    await expect(confirmDialog).toBeVisible({ timeout: 10000 });
+    await confirmDialog.getByRole('button', { name: 'Delete' }).click();
     await expect(confirmDialog).toBeHidden({ timeout: 10000 });
-    console.log('Profile Document Delete Confirmation Cancelled Safely');
+    console.log('--- 3. Delete Profile Document Verified ---');
+
+    // 4. తిరిగి అదే డాక్యుమెంట్‌ను Upload Profile Document ద్వారా అప్‌లోడ్ చేయడం (డేటా రిస్టోర్)
+    const uploadDocBtn = this.page.getByRole('button', { name: /Upload Profile Document|Update Profile Document/i });
+    const [fileChooser] = await Promise.all([
+      this.page.waitForEvent('filechooser', { timeout: 15000 }),
+      uploadDocBtn.click()
+    ]);
+    await fileChooser.setFiles(savedDocPath);
+    await expect(this.page.getByText('RambabuKota_1019426.docx')).toBeVisible({ timeout: 15000 });
+    await expect(resumeIcons).toHaveCount(3, { timeout: 10000 });
+    console.log('--- 4. Re-Uploaded & Verified Mapped Filename: RambabuKota_1019426.docx ---');
+
   }
-}
 
          async deleteProfilePhoto() {
     const profileCard = this.page.locator('div').filter({ hasText: /Emp ID:\s*1019426/ }).first();
@@ -268,23 +283,6 @@ async verifyProfileDocumentActions() {
     console.log('--- Profile Photo Deleted Successfully ---');
   }
 
-    async cleanSkillIfExists(skillName: string) {
-    // 1. టేబుల్ లోడర్ ఆగిపోయి, కనీసం మొదటి రో కనిపించే వరకు వెయిట్ చేయడం
-    await this.page.locator('#load').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
-    await expect(this.skillsTableRows.first()).toBeVisible({ timeout: 15000 });
-
-    // 2. స్కిల్ ఇప్పటికే టేబుల్‌లో ఉందో లేదో చెక్ చేయడం
-    const matchingRows = this.skillsTableRows.filter({ hasText: skillName });
-    const count = await matchingRows.count();
-
-    if (count > 0) {
-      console.log(`Skill "${skillName}" already exists (${count}) -> Deleting it first...`);
-      for (let i = 0; i < count; i++) {
-        await this.deleteSkill(skillName);
-      }
-    } else {
-      console.log(`Skill "${skillName}" does not exist -> Proceeding directly to Add...`);
-    }
-  }
+    
 
 }

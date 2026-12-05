@@ -12,6 +12,11 @@ test('verify downloading Innova Format Template from Dashboard', async ({ dashbo
   await dashboardPage.downloadInnovaTemplate();
 });
 
+test('verify Profile Document View, Download, Delete, and Re-Upload flow', async ({ dashboardPage }) => {
+  await dashboardPage.goto();
+  await dashboardPage.verifyProfileDocumentActions();
+});
+
 test('verify View Project Allocation(s) page and details', async ({ dashboardPage }) => {
   await dashboardPage.goto();
   await dashboardPage.clickViewProjectAllocation();
@@ -34,11 +39,6 @@ test('verify Prior IT Experience update matches Total Exp', async ({ dashboardPa
 
   // 2. రియల్ ప్రొఫైల్ డేటా మారకుండా తిరిగి 0 Years 0 Months కి రీసెట్ చేయడం
   await dashboardPage.updateAndVerifyPriorExperience('0', '0', '7 Year(s) 6 Month(s)');
-});
-
-test('verify uploading or updating Profile Photo from Downloads', async ({ dashboardPage }) => {
-  await dashboardPage.goto();
-  await dashboardPage.uploadOrUpdateProfilePhoto('C:\\Users\\rkota\\Downloads\\ram.jpg');
 });
 
 test('verify Upload, Update, and Delete Profile Photo end-to-end flow', async ({ dashboardPage }) => {
