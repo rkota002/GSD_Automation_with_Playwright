@@ -88,6 +88,7 @@ export class SkillsPage {
   }
 
     async deleteSkill(skillName: string) {
+    await this.page.locator('#load').waitFor({ state: 'hidden', timeout: 15000 });
     const skillRow = this.skillsTableRows.filter({ hasText: skillName }).first();
     await skillRow.getByRole('button', { name: 'Delete' }).click();
 

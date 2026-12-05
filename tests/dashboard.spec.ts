@@ -12,6 +12,21 @@ test('verify downloading Innova Format Template from Dashboard', async ({ dashbo
   await dashboardPage.downloadInnovaTemplate();
 });
 
+test('verify View Project Allocation(s) page and details', async ({ dashboardPage }) => {
+  await dashboardPage.goto();
+  await dashboardPage.clickViewProjectAllocation();
+  await dashboardPage.verifyProjectAllocationsPage(
+    testData.projectAllocation.project,
+    testData.projectAllocation.role,
+    testData.projectAllocation.manager
+  );
+
+  await dashboardPage.verifyFutureProjectsAndHistoryTabs();
+  await dashboardPage.printAllocationHistoryTable();
+});
+
+
+
 
 
 

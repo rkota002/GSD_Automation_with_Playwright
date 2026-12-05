@@ -2,6 +2,11 @@
   "user": {
     "name": "Rambabu Kota"
   },
+  "projectAllocation": {
+    "project": "Talent Pool",
+    "role": "Principal Software Engineer",
+    "manager": "Coramati Lazar Rao"
+  },
   "skills": [
     { "name": "Playwright", "proficiency": "2 - Elementary" },
     { "name": "API Testing", "proficiency": "3 - Intermediate" }
