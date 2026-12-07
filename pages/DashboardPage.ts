@@ -171,13 +171,13 @@ export class DashboardPage {
     await this.priorExpMonthsInput.fill(months);
     await this.priorExpSaveButton.click();
 
-    // 1. HTML లో '1Year(s)' మరియు '2Month(s)' అని స్పేస్ లేకుండా ఉంటాయి కాబట్టి వాటిని చెక్ చేయడం
+    // 1. HTML Year and Month checking
     const totalExpLocator = this.page.getByText(`Total Exp: ${expectedTotalExp}`);
     await expect(this.priorExpSection).toContainText(`${years}Year(s)`, { timeout: 10000 });
     await expect(this.priorExpSection).toContainText(`${months}Month(s)`, { timeout: 10000 });
     await expect(totalExpLocator).toBeVisible({ timeout: 10000 });
 
-    // 2. కన్సోల్‌లో ప్రింట్ చేయడం
+    // 2. Printing in console
     console.log('\n--- Prior Experience & Total Exp Verified ---');
     console.log('Prior IT Experience:', `${years} Year(s) ${months} Month(s)`);
     console.log('Calculated Total Exp:', (await totalExpLocator.innerText()).trim());
@@ -187,7 +187,7 @@ export class DashboardPage {
     const profileCard = this.page.locator('div').filter({ hasText: /Emp ID:\s*1019426/ }).first();
     const existingPhoto = profileCard.locator('img.profile-image');
 
-    // 1. నిజమైన ఫోటో (src లో 'data:image/' ఉన్నది) ఉంటే ఫోటో మీద, లేకపోతే కెమెరా ఐకాన్ మీద క్లిక్ చేయడం
+    // 1. If photo available in (src -> 'data:image/'), clicking on it. Otherwise pencil icon
     const imgSrc = (await existingPhoto.getAttribute('src')) || '';
     const hasCustomPhoto = imgSrc.startsWith('data:image/');
 
@@ -197,14 +197,14 @@ export class DashboardPage {
       await profileCard.locator('button, mat-icon, svg').first().click({ force: true });
     }
 
-    // 2. "Profile Photo Upload" పాప్-అప్ ఓపెన్ అయ్యే వరకు వెయిట్ చేయడం
+    // 2. "Profile Photo Upload" waiting upto popup is being opened
     const modal = this.page.getByRole('dialog').filter({ hasText: 'Profile Photo Upload' });
     await expect(modal).toBeVisible({ timeout: 10000 });
 
-    // 3. OS File Explorer విండో రాకుండా నేరుగా input[type="file"] ద్వారా ram.jpg సెట్ చేయడం
+    // 3. Without OS File Explorer, with help of input[type="file"] setting ram.jpg 
     await modal.locator('input[type="file"]').setInputFiles(filePath);
 
-    // 4. పాప్-అప్ క్లోజ్ అయ్యి ప్రొఫైల్ ఫోటో కనిపిస్తోందని వెరిఫై చేయడం
+    // 4. Verify pop close and photo opened
     await expect(modal).toBeHidden({ timeout: 15000 });
     await expect(existingPhoto).toBeVisible({ timeout: 10000 });
     await this.page.waitForTimeout(1000);
@@ -216,7 +216,7 @@ export class DashboardPage {
     const resumeIcons = this.page.locator('.resume-icons button');
     await expect(resumeIcons).toHaveCount(3, { timeout: 10000 });
 
-    // 1. View Profile Document (కన్ను ఐకాన్) -> ప్రివ్యూ వెరిఫై & Close
+    // 1. View Profile Document (eye icon) -> preview verify & Close
     await resumeIcons.nth(0).click();
     const previewModal = this.page.getByRole('dialog');
     await expect(previewModal).toBeVisible({ timeout: 10000 });
@@ -226,7 +226,7 @@ export class DashboardPage {
     await expect(previewModal).toBeHidden({ timeout: 10000 });
     console.log('\n--- 1. View Profile Document Verified ---');
 
-    // 2. Download Profile Document -> downloads/ లో సేవ్ చేయడం
+    // 2. Download Profile Document -> Saving in downloads/ 
     const [download] = await Promise.all([
       this.page.waitForEvent('download', { timeout: 15000 }),
       resumeIcons.nth(1).click()
@@ -236,7 +236,7 @@ export class DashboardPage {
     await download.saveAs(savedDocPath);
     console.log('--- 2. Download Profile Document Verified ---');
 
-    // 3. Delete Profile Document -> Confirm Action లో "Delete" క్లిక్ చేయడం
+    // 3. Delete Profile Document -> Clicking on Delete in Confirm Action
     await resumeIcons.nth(2).click();
     const confirmDialog = this.page.getByRole('dialog').filter({ hasText: 'Confirm Action' });
     await expect(confirmDialog).toBeVisible({ timeout: 10000 });
@@ -244,7 +244,7 @@ export class DashboardPage {
     await expect(confirmDialog).toBeHidden({ timeout: 10000 });
     console.log('--- 3. Delete Profile Document Verified ---');
 
-    // 4. తిరిగి అదే డాక్యుమెంట్‌ను Upload Profile Document ద్వారా అప్‌లోడ్ చేయడం (డేటా రిస్టోర్)
+    // 4. Re uploading the same Profile Document 
     const uploadDocBtn = this.page.getByRole('button', { name: /Upload Profile Document|Update Profile Document/i });
     const [fileChooser] = await Promise.all([
       this.page.waitForEvent('filechooser', { timeout: 15000 }),
@@ -261,22 +261,22 @@ export class DashboardPage {
     const profileCard = this.page.locator('div').filter({ hasText: /Emp ID:\s*1019426/ }).first();
     const existingPhoto = profileCard.locator('img.profile-image');
 
-    // 1. ఫోటో మీద క్లిక్ చేసి "Profile Photo Upload" పాప్-అప్ ఓపెన్ చేయడం
+    // 1. Clicking on photo > "Profile Photo Upload" popup open
     await existingPhoto.click({ force: true });
 
     const uploadModal = this.page.getByRole('dialog').filter({ hasText: 'Profile Photo Upload' });
     await expect(uploadModal).toBeVisible({ timeout: 10000 });
 
-    // 2. HTML లో ఉన్న ఖచ్చితమైన mat-icon.delete-icon (Delete Photo) క్లిక్ చేయడం
+    // 2. Clicking on the red delete icon (Delete Photo)
     const redDeleteBtn = uploadModal.locator('mat-icon.delete-icon');
     await redDeleteBtn.click();
 
-    // 3. కొత్తగా వచ్చే "Confirm Action" పాప్-అప్ లో ఎర్రటి "Delete" బటన్ క్లిక్ చేయడం
+    // 3. "Confirm Action" on "Delete" by clicking the red cross mark
     const confirmDialog = this.page.getByRole('dialog').filter({ hasText: 'Confirm Action' });
     await expect(confirmDialog).toBeVisible({ timeout: 10000 });
     await confirmDialog.getByRole('button', { name: 'Delete' }).click();
 
-    // 4. Confirm పాప్-అప్ మరియు Upload మోడల్ క్లోజ్ అయ్యి, డిఫాల్ట్ అవతార్ తిరిగి వచ్చిందని వెరిఫై చేయడం
+    // 4. Confirm popup and Upload > close, and default avatar appeared
     await expect(confirmDialog).toBeHidden({ timeout: 10000 });
     await expect(uploadModal).toBeHidden({ timeout: 10000 });
     await expect(existingPhoto).not.toHaveAttribute('src', /^data:image\//, { timeout: 10000 });

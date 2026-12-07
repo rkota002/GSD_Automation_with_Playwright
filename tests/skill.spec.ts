@@ -5,17 +5,17 @@ test('verify Skills tab and Add/Delete Skill end-to-end flow', async ({ dashboar
   await dashboardPage.goto();
   await dashboardPage.goToSkillsTab();
 
-  // 1. Skills ట్యాబ్ లోడ్ అయిందో లేదో మరియు డేటా టేబుల్ స్కిల్స్ వెరిఫై చేయడం
+  // 1. Verify Skills tab is loaded or not and verify data table
   await skillsPage.verifySkillsPageLoaded();
   for (const skill of testData.skills) {
     await skillsPage.verifySkillExists(skill.name, skill.proficiency);
   }
 
-  // 2. Add/Edit Skills పేజీలోకి వెళ్లడం
+  // 2. Add/Edit Skills page
   await skillsPage.clickAddEditSkills();
   await skillsPage.verifyAllSkillsPageLoaded();
 
-  // 3. స్మార్ట్ చెక్: 'A/B Testing' ఇప్పటికే ఉంటే ముందు డిలీట్ చేసి, లేకపోతే నేరుగా Add -> Verify -> Delete చేయడం
+  // 3. smart check: Delete 'A/B Testing' if already exists, Otherwise Add -> Verify -> Delete 
   const tempSkill = 'A/B Testing';
   await skillsPage.cleanSkillIfExists(tempSkill);
 

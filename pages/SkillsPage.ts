@@ -102,11 +102,11 @@ export class SkillsPage {
   }
 
   async cleanSkillIfExists(skillName: string) {
-    // 1. టేబుల్ లోడర్ ఆగిపోయి, కనీసం మొదటి రో కనిపించే వరకు వెయిట్ చేయడం
+    // 1. table loader stop > wiat for 1st row display
     await this.page.locator('#load').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
     await expect(this.skillsTableRows.first()).toBeVisible({ timeout: 15000 });
 
-    // 2. స్కిల్ ఇప్పటికే టేబుల్‌లో ఉందో లేదో చెక్ చేయడం
+    // 2. Verify skill is already available in table or not
     const matchingRows = this.skillsTableRows.filter({ hasText: skillName });
     const count = await matchingRows.count();
 
